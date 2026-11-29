@@ -72,6 +72,7 @@ let g:netrw_list_hide = '\(^\|\s\s\)\zs\.\S\+'
 ```
 
 Add that to the vimrc if you want `.git`, `.github`, and friends out of the tree.
+With it in place, `gh` toggles the effect and `a` cycles the three display modes.
 
 ## Browsing
 
@@ -84,11 +85,18 @@ Add that to the vimrc if you want `.git`, `.github`, and friends out of the tree
 | `-` | Go to the parent directory (vinegar) |
 | `i` | Cycle list style: thin, long, wide, tree |
 | `I` | Toggle the banner (off by default here) |
-| `c` | Make the directory under the cursor Vim's cwd |
+| `a` | Cycle display: all files, hide matches, show only matches |
+| `gh` | Toggle hiding of dotfiles |
+| `cd` | Make the directory under the cursor Vim's cwd |
 | `d` / `%` | Create a directory / file |
 | `R` / `D` | Rename / delete the entry under the cursor |
-| `gh` | Toggle hidden files |
-| `q` | Close the explorer |
+| `:q` | Close the explorer |
+
+`q` on its own is **not** a netrw map — pressing it starts recording a macro.
+Close with `:q`, or `:bd` to remove the buffer.
+
+`cd` used to be `c`; netrw renamed it to free `c` for the buffer-list maps. If
+`c` does nothing, that is why.
 
 `o`, `v`, `t`, and `P` are netrw's own maps and are the answer to the
 `browse_split = 0` default — use one of them when you want to keep the tree
@@ -113,9 +121,14 @@ For a tree that stays open while you edit, use netrw's own `:Lexplore` rather
 than a split:
 
 ```vim
-:Lexplore 25      " left-hand explorer, 25 columns
-:Lexplore!        " toggle it
+:Lexplore -25     " left-hand explorer, 25 columns
+:Lexplore         " toggle it open and closed
+:Lexplore!        " open on the right-hand side instead
 ```
+
+The optional count follows `g:netrw_winsize` rules: **negative means columns**,
+**positive means a percentage of the current window**, and zero makes a normal
+split. So `:Lexplore 25` is 25% of the window, not 25 columns.
 
 `:Lexplore` is exempt from `g:netrw_browse_split` — files open in the window you
 came from, and the explorer stays put. This is the closest thing to a NERDTree
@@ -178,6 +191,8 @@ fuzzy-find a file, `<Leader>e` when you want repo-wide scope.
 | `<Enter>` on a directory opens a new buffer instead of expanding | Not in tree style | Press `i` until the tree appears; check `:echo g:netrw_liststyle` |
 | `f` searches only the current subdirectory | Working as designed — `netrw_keepdir = 0` | `-` up first, or `<Leader>e` from a file buffer |
 | `F` lists nothing | Not in a git repo, or cwd is outside it | `:GFiles` runs `git ls-files`; use `f` instead |
+| `q` starts recording a macro | `q` is not a netrw map | `:q` to close, `:bd` to drop the buffer |
+| `c` does nothing | The map is `cd`, renamed from `c` | Press `cd` |
 | `-` does nothing | vim-vinegar not loaded | `:PlugStatus`, then `:PlugInstall` |
 | No banner | Expected — vinegar sets `netrw_banner = 0` | `let g:netrw_banner = 1` in the vimrc, before plugins load |
 | Dotfiles clutter the tree | Hiding is opt-in under vinegar | Add `g:netrw_list_hide` as shown above |
