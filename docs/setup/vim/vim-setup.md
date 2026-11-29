@@ -10,8 +10,8 @@ How I install and configure Vim on a new machine. Minimum and lightweight.
 **Plugin manager:** vim-plug, self-bootstrapping.
 **Config:** `~/.vimrc`.
 
-Commands and keymaps live in [Plugin usage](vim-plugins.md) and
-[Built-in workflows](vim-builtin-workflow.md). This page is install and upkeep only.
+Commands and keymaps live in [Plugin Usage](vim-plugins.md) and
+[Navigation](vim-navigation.md). This page is install and upkeep only.
 
 ## 1. Purpose
 
