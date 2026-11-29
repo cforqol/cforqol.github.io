@@ -100,9 +100,9 @@ started, so the picker would search the whole project no matter what the tree is
 showing. Either behaviour is defensible; this setup scopes the search to what you
 are looking at.
 
-The cost is that `:grep`, `:tag`, and `:GFiles` also follow the browsing
-directory while netrw is open. Opening a file resets cwd to the project root via
-vim-rooter.
+The cost is that `:grep`, `:Files`, `:GFiles`, and `:tag` also follow the
+browsing directory while netrw is open. Opening a file resets cwd to the project
+root via vim-rooter.
 
 Vinegar also sets `g:netrw_banner = 0`, so there is no help banner at the top of
 the buffer — press `I` to bring it back. It does not hide dotfiles; that is
