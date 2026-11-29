@@ -10,9 +10,9 @@ wins and the page is wrong.
 | Page | Covers |
 | --- | --- |
 | [Setup](vim-setup.md) | Install, prerequisites, plugin manager, maintenance, troubleshooting |
-| [Built-in Workflows](vim-builtin-workflow.md) | Quickfix, text objects, folds, bulk editing — no plugins |
+| [Navigation](vim-navigation.md) | Getting to a file, symbol, or search hit — project root, quickfix, jump list, buffers, splits |
+| [Editing](vim-editing.md) | Text objects, folds, reindenting, bulk edits, spelling — no plugins |
 | [Plugin Usage](vim-plugins.md) | Per-plugin commands and behaviour |
-| [Project Workflow](vim-project-workflow.md) | Moving between files, symbols, and buffers |
 | [netrw](vim-netrw-file-explorer.md) | Vim's built-in file explorer |
 
 ## At a glance
