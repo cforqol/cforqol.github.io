@@ -11,7 +11,7 @@ How I install and configure Vim on a new machine. Minimum and lightweight.
 **Config:** `~/.vimrc`.
 
 Commands and keymaps live in [Plugin usage](vim-plugins.md) and
-[Built-in workflows](vim-builtin.md). This page is install and upkeep only.
+[Built-in workflows](vim-builtin-workflow.md). This page is install and upkeep only.
 
 ## 1. Purpose
 
