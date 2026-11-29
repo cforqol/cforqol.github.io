@@ -148,6 +148,8 @@ worse, and `<Leader>t` gives you the tagbar outline for the current file.
 
 ## 5. Search and quickfix
 
+The one-screen flag reference is [Native Vim Search](../../quickstarts/vimgrep.md).
+
 Explore interactively:
 
 ```
