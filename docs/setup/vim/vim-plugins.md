@@ -48,7 +48,7 @@ so `:Files` respects `.gitignore` and skips hidden paths by default.
 
 | Command | Source |
 | --- | --- |
-| `:Files` | All files under cwd |
+| `:Files` | Files under cwd, minus gitignored and hidden paths |
 | `:GFiles` | Git-tracked only (reads the index) |
 | `:Rg pattern` | Live ripgrep search, interactive picker |
 | `:Buffers` | Open buffers |
@@ -72,7 +72,7 @@ endfunction
 ```
 
 In a repo it searches tracked files only, so build output and vendored trees stay
-out of the results. Outside a repo it falls back to every file.
+out of the results. Outside a repo it falls back to every file ripgrep will list.
 
 `fzf` is not checked at load time. If the binary is missing, `:Files` fails on
 first use rather than at startup.
@@ -83,7 +83,7 @@ netrw is built into Vim; vinegar makes it pleasant. The vimrc configures:
 
 ```vim
 let g:netrw_liststyle = 3      " tree view
-let g:netrw_keepdir  = 0       " browsing does not change cwd
+let g:netrw_keepdir  = 0       " cwd tracks the browsing directory
 ```
 
 and adds two buffer-local maps so browsing can hand off to fuzzy finding:
@@ -93,8 +93,20 @@ and adds two buffer-local maps so browsing can hand off to fuzzy finding:
 | `f` | `:Files` |
 | `F` | `:GFiles` |
 
-`keepdir = 0` matters: without it, entering a directory in netrw moves Vim's cwd
-there, and the next `:Files` searches the wrong tree.
+`netrw_keepdir` is what decides the scope of those two maps. At `0`, Vim's cwd
+follows the directory you are browsing — walk into `src/components/`, press `f`,
+and you search `src/components/`. The default of `1` pins cwd to wherever you
+started, so the picker would search the whole project no matter what the tree is
+showing. Either behaviour is defensible; this setup scopes the search to what you
+are looking at.
+
+The cost is that `:grep`, `:tag`, and `:GFiles` also follow the browsing
+directory while netrw is open. Opening a file resets cwd to the project root via
+vim-rooter.
+
+Vinegar also sets `g:netrw_banner = 0`, so there is no help banner at the top of
+the buffer — press `I` to bring it back. It does not hide dotfiles; that is
+opt-in with `g:netrw_list_hide`.
 
 Full walkthrough: [netrw](vim-netrw-file-explorer.md).
 
