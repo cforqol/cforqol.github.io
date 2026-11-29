@@ -12,7 +12,7 @@ wins and the page is wrong.
 | [Setup](vim-setup.md) | Install, prerequisites, plugin manager, maintenance, troubleshooting |
 | [Plugin usage](vim-plugins.md) | Per-plugin commands and behaviour |
 | [Built-in workflows](vim-builtin-workflow.md) | Quickfix, text objects, folds, bulk editing — no plugins |
-| [netrw](vim-netrw.md) | Vim's built-in file explorer |
+| [netrw](vim-netrw-file-explorer.md) | Vim's built-in file explorer |
 | [Project navigation](vim-navigation.md) | Moving between files, symbols, and buffers |
 
 ## At a glance
