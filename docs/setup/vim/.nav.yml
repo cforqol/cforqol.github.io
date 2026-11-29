@@ -1,6 +1,7 @@
 nav:
   - Overview: index.md
   - Setup: vim-setup.md
+  - Builtin Workflow: vim-builtin-workflow.md
   - Plugin Usage: vim-plugins.md
   - Project Navigation: vim-project-workflow-navigation-reference.md
   - Using netrw File Explorer: vim-netrw-file-explorer.md
