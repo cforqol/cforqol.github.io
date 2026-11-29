@@ -10,10 +10,10 @@ wins and the page is wrong.
 | Page | Covers |
 | --- | --- |
 | [Setup](vim-setup.md) | Install, prerequisites, plugin manager, maintenance, troubleshooting |
-| [Plugin usage](vim-plugins.md) | Per-plugin commands and behaviour |
 | [Built-in workflows](vim-builtin-workflow.md) | Quickfix, text objects, folds, bulk editing — no plugins |
-| [netrw](vim-netrw-file-explorer.md) | Vim's built-in file explorer |
+| [Plugin usage](vim-plugins.md) | Per-plugin commands and behaviour |
 | [Project Workflow](vim-project-workflow.md) | Moving between files, symbols, and buffers |
+| [netrw](vim-netrw-file-explorer.md) | Vim's built-in file explorer |
 
 ## At a glance
 
