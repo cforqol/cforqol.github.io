@@ -1,4 +1,5 @@
 nav:
-  - index.md
-  - vim-project-workflow-navigation-reference.md
-  - vim-netrw-file-explorer.md
+  - Overview: index.md
+  - Setup: setup.md
+  - Project Navigation: vim-project-workflow-navigation-reference.md
+  - Using netrw File Explorer: vim-netrw-file-explorer.md
