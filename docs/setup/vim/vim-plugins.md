@@ -8,8 +8,8 @@ What each plugin in the vimrc does, what the vimrc configures for it, and what
 it maps. Plugin defaults are noted separately from maps the vimrc adds — when
 the two disagree, the vimrc wins.
 
-Install and prerequisites: [Vim setup](vim-setup.md).
-Plugin-free workflows: [Built-in workflows](vim-builtin-workflow.md).
+Install and prerequisites: [Vim Setup](vim-setup.md).
+Editing Workflow: [Editing](vim-editing.md).
 
 ## 1. Map index
 
