@@ -41,7 +41,7 @@ again and cwd snaps back to the project root. See
 | I want to… | Use |
 | --- | --- |
 | Open a file by name | `<Leader>e` — `:GFiles` in a repo, `:Files` otherwise |
-| Open a file, including ignored/untracked | `:Files` |
+| Open a file you haven't committed yet | `:Files` |
 | Switch to a file already open | `:Buffers` |
 | Find a line in this file | `:BLines` |
 | Find a line in any open buffer | `:Lines` |
@@ -78,8 +78,16 @@ if not. Since rooter has already moved cwd to the project root, that means
 tracked files only inside a repo — no `node_modules`, `build`, or `.venv` in the
 results.
 
-Need an ignored file? Drop to `:Files`, which runs `rg --files` and respects
-`.gitignore` but sees everything on disk.
+`:Files` is the wider net, but not by as much as it looks. It runs
+`rg --files`, which respects `.gitignore` and skips hidden paths, so it picks up
+files you have created but not committed yet — the ones `:GFiles` misses — while
+still excluding everything git ignores.
+
+Neither picker shows ignored files. For those, from a shell:
+
+```bash
+rg --files --no-ignore --hidden
+```
 
 Either picker: `Enter` opens in the current window, `Ctrl-v` vertical split,
 `Ctrl-x` horizontal split, `Ctrl-t` new tab.
@@ -272,3 +280,4 @@ Or install `tpope/vim-unimpaired` and get `]q`/`[q` plus a hundred other pairs.
 - **Before a project-wide rename, `:copen` and read the list. `:cfdo` is blind.**
 - **If a jump does nothing, check `no-lsp:<ft>` in the statusline before
   suspecting the mapping.**
+  
