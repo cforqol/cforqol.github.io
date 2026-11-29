@@ -2,15 +2,15 @@
 tags: [vim]
 ---
 
-# Vim Project Workflow
+# Vim Navigation
 
-How I move around a project: opening files, jumping to definitions, walking
-results, and getting back. Companion to [Vim setup](vim-setup.md); every map
-here comes from the
+How I get to a file, a symbol, a search hit, or back where I was. Every map here
+comes from the
 [vimrc](https://github.com/cforqol/bootstrap/blob/main/hosts/generic/_user/.vimrc).
 
-Plugin commands: [Plugin usage](vim-plugins.md).
-Quickfix, text objects, and folds: [Built-in workflows](vim-builtin-workflow.md).
+Changing text once you are there: [Editing](vim-editing.md).
+The file browser in depth: [netrw](vim-netrw-file-explorer.md).
+Install and plugin inventory: [Vim setup](vim-setup.md).
 
 ## 1. Where am I
 
@@ -33,8 +33,7 @@ to that instead.
 
 One interaction to know: netrw is configured with `g:netrw_keepdir = 0`, so
 browsing directories moves cwd with it. Opening a file from netrw fires rooter
-again and cwd snaps back to the project root. See
-[netrw](vim-netrw-file-explorer.md).
+again and cwd snaps back to the project root.
 
 ## 2. Quick decision table
 
@@ -65,9 +64,9 @@ again and cwd snaps back to the project root. See
 | Close a buffer, keep the window | `:bd` |
 | Close every other split | `Ctrl-w o` |
 
-## 3. Scenarios
+## 3. Open a file
 
-### 3.1 "I know the filename, not the path"
+### By name
 
 ```
 <Leader>e
@@ -92,19 +91,31 @@ rg --files --no-ignore --hidden
 Either picker: `Enter` opens in the current window, `Ctrl-v` vertical split,
 `Ctrl-x` horizontal split, `Ctrl-t` new tab.
 
-### 3.2 "I was just in that file, where did it go?"
+### By path under the cursor
 
 ```
-:Buffers
+gf
 ```
 
-Small, already-loaded list — usually faster than `:Files`.
+Opens whatever path is under the cursor. Works for imports, includes,
+`require()` paths, and most string literals that look like paths. `Ctrl-o`
+returns.
 
-Adjacent: `:BLines` searches lines in this buffer, `:Lines` searches lines across
-every open buffer. `:Lines` is the underrated one — when you remember the comment
-but not the file, it finds it.
+If it can't find the file, check `:set path?`. For project-local paths,
+`:set path+=.,**` makes `gf` search the whole tree — worth adding to the vimrc if
+you use it often.
 
-### 3.3 "I'm on a symbol, take me to its definition"
+### By browsing
+
+```
+-               netrw at this file's directory
+```
+
+`<Enter>` expands a directory in tree style, `-` goes up, `f` and `F` hand off to
+fzf, `:Lexplore -25` gives you a 25-column sidebar that stays open. Full
+walkthrough: [netrw](vim-netrw-file-explorer.md).
+
+## 4. Jump to a symbol
 
 ```
 gd          definition
@@ -122,7 +133,7 @@ If they do nothing at all, look for `no-lsp:<filetype>` in the airline error
 section — that means the filetype is recognised but no server is running for it.
 `:LspStatus` confirms.
 
-### 3.4 "I know the symbol name, not the file"
+By name instead of by cursor position:
 
 ```
 <Leader>ss      workspace symbols — project-wide
@@ -135,7 +146,7 @@ with a running server; no ctags involved.
 Without a server, `:Tags` (ctags, built by gutentags) does the same job one step
 worse, and `<Leader>t` gives you the tagbar outline for the current file.
 
-### 3.5 "Find every place this string appears"
+## 5. Search and quickfix
 
 Explore interactively:
 
@@ -150,25 +161,59 @@ Act on a list:
 ```
 
 `:grep` opens the quickfix window itself — the vimrc hooks
-`QuickFixCmdPost grep cwindow`. No `:copen` needed. `:cnext`/`:cprev` walk the
-hits, `Enter` in the quickfix window jumps.
+`QuickFixCmdPost grep cwindow`. No `:copen` needed. `:vimgrep` does **not** — it
+fires a different `QuickFixCmdPost` event, so it still needs a manual `:copen`.
 
 Dotfiles are **not** searched: `grepprg` is `rg --vimgrep --smart-case` with no
 `--hidden`.
 
-Restrict by filetype when you know it:
+| Command | Fills quickfix | Notes |
+| --- | --- | --- |
+| `:grep pattern` | Yes | Runs `grepprg` in cwd |
+| `:grep pattern src/` | Yes | Restrict to a subdirectory |
+| `:grep -tpy pattern` | Yes | ripgrep: Python files only (`rg --type-list`) |
+| `:vimgrep /pattern/ **/*.java` | Yes | Built-in, no external tool, slower |
+| `:Rg pattern` | No | fzf.vim picker |
+| `:BLines` / `:Lines` | No | Fuzzy buffer search |
 
-```
-:grep -tpy "TODO" src/
-:grep -tjs "deprecated" frontend/
-```
+Shortcuts: `<Leader>rg` drops you at `:grep ` with a space; `<Leader>rw` greps
+the word under the cursor.
 
-Rule: **exploring → `:Rg`. Acting → `:grep`.** For the bulk-edit side of this
-(`:cdo`, `:cfdo`), see [Built-in workflows §3](vim-builtin-workflow.md#3-search-and-quickfix).
+### Navigating results
 
-### 3.6 "Take me back"
+| Command | Action |
+| --- | --- |
+| `:copen` / `:cclose` | Open / close the quickfix window |
+| `:cwindow` | Open only if the list is non-empty |
+| `:cnext` / `:cprev` | Next / previous hit |
+| `:cfirst` / `:clast` | First / last hit |
+| `:cc 5` | Jump to hit 5 |
+| `:clist` | Print every hit |
+| `:colder` / `:cnewer` | Back / forward through previous lists |
 
-Three separate histories:
+`]q` and `[q` are **not** built in and the vimrc does not map them. Either add
+`tpope/vim-unimpaired` or map them yourself.
+
+### Workflows
+
+- **Where is X defined?** `:grep def parse_config` → Enter on a hit.
+- **Every reference before changing it.** `:grep -F get_user_id` — `-F` is
+  `--fixed-strings`, so regex metacharacters in the identifier are literal.
+- **Project-wide rename without LSP.** `:grep -F oldName` → review → `:cfdo
+  %s/oldName/newName/g | update`. Prefer `:LspRename` when a server is attached.
+- **One subtree only.** `:grep -tpy TODO src/api/` — `-t` filters by filetype
+  (`py`, `js`, `ts`, `rust`, `go`, `java`, `c`, `cpp`, `sh`, `md`, …).
+- **Which files touch a config key?** `:grep -F DATABASE_URL`.
+- **Exploring vs acting.** `:Rg` for browsing, `:grep` for a list you intend to
+  act on.
+- **Back to the previous search.** `:colder`.
+
+Rule: **exploring → `:Rg`. Acting → `:grep`.** The bulk-edit side of acting
+(`:cdo`, `:cfdo`, `:g`) is in [Editing §7](vim-editing.md#7-bulk-editing).
+
+## 6. Jump list and changelist
+
+Three separate histories, none of which is the other:
 
 | Key | History | Typical trigger |
 | --- | --- | --- |
@@ -176,54 +221,37 @@ Three separate histories:
 | `g;` / `g,` | Changelist | Back to where you last edited |
 | `:colder` / `:cnewer` | Quickfix history | A previous `:grep` result set |
 
-They are not interchangeable. `Ctrl-o` returns to the file you came from; `g;`
-returns to the spot you edited. Full detail in
-[Built-in workflows §4](vim-builtin-workflow.md#4-jump-list-and-changelist).
-
-### 3.7 "Browse the directory manually"
-
-```
--               netrw at this file's directory
-```
-
-Inside netrw: `<Enter>` expands a directory in tree style, `-` goes up, `f` and
-`F` hand off to fzf, `:Lexplore -25` gives you a 25-column sidebar that stays
-open. Full walkthrough: [netrw](vim-netrw-file-explorer.md).
-
-### 3.8 "Open the file whose path is under my cursor"
-
-```
-gf
-```
-
-Works for imports, includes, `require()` paths, and most string literals that
-look like paths. `Ctrl-o` returns.
-
-If it can't find the file, check `:set path?`. For project-local paths,
-`:set path+=.,**` makes `gf` search the whole tree — worth adding to the vimrc if
-you use it often.
-
-### 3.9 "Split it, don't replace my view"
-
-| Context | Keys |
+| Key / command | Action |
 | --- | --- |
-| Any fzf picker | `Ctrl-v` vertical, `Ctrl-x` horizontal, `Ctrl-t` tab |
-| netrw | `o` horizontal, `v` vertical, `t` tab, `P` previous window |
+| `Ctrl-o` | Jump back |
+| `Ctrl-i` | Jump forward |
+| `g;` | Previous change location |
+| `g,` | Next change location |
+| `:jumps` | Show the jump list |
+| `:changes` | Show the change list |
 
-### 3.10 "Close this without losing my layout"
+`Ctrl-o` returns to the file you came from; `g;` returns to the spot you edited.
+Scenario: `:grep` Enter lands you in another file, you edit a method, then scroll
+away. `g;` gets you back to the edit; `Ctrl-o` gets you back to where the search
+started. Not the same key, not the same list.
+
+## 7. Buffers, splits, and windows
 
 | Command | Effect |
 | --- | --- |
 | `:bd` | Remove the buffer, keep the window |
 | `:bw` | Remove and wipe it — frees memory, loses undo |
+| `:ls` | List buffers with numbers |
+| `:b 3` | Jump to buffer 3 |
 | `:q` | Close the window, buffer stays loaded |
 | `Ctrl-w o` | Close every other split |
 | `Ctrl-w =` | Equalise split sizes |
 
 `:q` on a quick-look split leaves the buffer loaded, so it keeps showing up in
-`:Buffers`. `:bd` is the one you want.
+`:Buffers` and `:ls`. `:bd` is the one you want.
 
-### 3.11 "Navigate between splits"
+The vimrc sets `splitright` and `splitbelow`, so `:vs` and `:sp` open where you
+expect rather than pushing the current window around.
 
 | Key | Direction |
 | --- | --- |
@@ -231,12 +259,17 @@ you use it often.
 | `Ctrl-w w` | Next split |
 | `Ctrl-w p` | Previous split |
 | `Ctrl-w H/J/K/L` | Move the split itself |
+| `Ctrl-right` / `Ctrl-left` | Widen / narrow by 5 |
+| `Ctrl-up` / `Ctrl-down` | Grow / shrink by 5 |
 
-Resizing is already on `Ctrl-right` / `Ctrl-left` / `Ctrl-up` / `Ctrl-down`, five
-units per press. Those need modified-arrow entries in terminfo — verify with
-`Ctrl-v Ctrl-Right` in insert mode.
+The resize keys need modified-arrow entries in terminfo — verify with
+`Ctrl-v Ctrl-Right` in insert mode before relying on them.
 
-## 4. What is already mapped
+From any picker, open straight into a split rather than replacing your view:
+`Ctrl-v` vertical, `Ctrl-x` horizontal, `Ctrl-t` tab. From netrw it is `o`, `v`,
+`t`, or `P`.
+
+## 8. What is already mapped
 
 The vimrc covers this page's territory. Nothing here needs adding; the full index
 is in [Plugin usage §1](vim-plugins.md#1-map-index).
@@ -252,7 +285,6 @@ is in [Plugin usage §1](vim-plugins.md#1-map-index).
 | `<Leader>ss` `<Leader>ds` | Workspace / document symbols |
 | `<Leader>rn` `<Leader>ca` | Rename, code action |
 | `-` | netrw at the current file's directory |
-| `vv` | Select the current line |
 | `<Esc><Esc>` | Clear search highlight |
 
 One thing that genuinely is missing: quickfix walkers. If you want them, they are
@@ -267,17 +299,15 @@ nnoremap <silent> [Q :cfirst<CR>
 
 Or install `tpope/vim-unimpaired` and get `]q`/`[q` plus a hundred other pairs.
 
-## 5. Rules of thumb
+## 9. Rules of thumb
 
 - **Know the name → `<Leader>e`. Know the symbol → `<Leader>ss`. Know the text →
   `:Rg` or `:grep`.**
 - **Exploring → `:Rg`. Acting on results → `:grep`, then `:cfdo`.**
-- **`Ctrl-o` is "where I came from". `g;` is "where I last edited". Not the same
-  key, not the same list.**
+- **`Ctrl-o` is "where I came from". `g;` is "where I last edited".**
 - **`:bd` closes a buffer, `:q` closes a window.**
 - **Open from the picker into a split (`Ctrl-v`/`Ctrl-x`) rather than navigating
   away — you keep both views.**
 - **Before a project-wide rename, `:copen` and read the list. `:cfdo` is blind.**
 - **If a jump does nothing, check `no-lsp:<ft>` in the statusline before
   suspecting the mapping.**
-  
