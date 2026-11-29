@@ -9,7 +9,7 @@ it maps. Plugin defaults are noted separately from maps the vimrc adds — when
 the two disagree, the vimrc wins.
 
 Install and prerequisites: [Vim setup](vim-setup.md).
-Plugin-free workflows: [Built-in workflows](vim-builtin.md).
+Plugin-free workflows: [Built-in workflows](vim-builtin-workflow.md).
 
 ## 1. Map index
 
