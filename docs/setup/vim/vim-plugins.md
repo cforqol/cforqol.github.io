@@ -96,7 +96,7 @@ and adds two buffer-local maps so browsing can hand off to fuzzy finding:
 `keepdir = 0` matters: without it, entering a directory in netrw moves Vim's cwd
 there, and the next `:Files` searches the wrong tree.
 
-Full walkthrough: [netrw](vim-netrw.md).
+Full walkthrough: [netrw](vim-netrw-file-explorer.md).
 
 ## 4. Project root and tags — rooter, gutentags, tagbar
 
