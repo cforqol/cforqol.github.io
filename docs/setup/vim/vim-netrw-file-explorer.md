@@ -1,105 +1,184 @@
 ---
-tags: [vim, netrw, fzf, workflow, file-management]
+tags: [vim, netrw, fzf]
 ---
 
 # Vim's Built-in File Explorer (netrw) with fzf
 
-A guide to using Vim's default file explorer (`netrw`) for structural browsing and `fzf` for rapid file searching, including how to handle deep directory trees.
+Using netrw for structural browsing and fzf for rapid file searching — including
+how the two stay scoped to the right directory.
+
+Config lives in the
+[vimrc](https://github.com/cforqol/bootstrap/blob/main/hosts/generic/_user/.vimrc).
+Where this page disagrees with it, the vimrc wins.
 
 ## Prerequisites
 
-- Vim or Neovim installed.
-- `fzf` installed on your system.
-- `junegunn/fzf` and `junegunn/fzf.vim` plugins installed in your Vim configuration.
-- (Optional) `ripgrep` installed for content searching with `:Rg`.
+- Vim 8.2+ — netrw ships with Vim, nothing to install
+- `fzf` binary on `PATH`
+- `junegunn/fzf.vim` (pulled in by `junegunn/fzf`)
+- `tpope/vim-vinegar` for `-`
+- `ripgrep` — `:Files` uses `rg --files` as its source, and `:Rg` needs it
 
 ## Why it's built this way
 
-The reasoning behind this setup is a strict division of labor: `netrw` is for **browsing** (when you don't know what you want and need to see the project structure), and `fzf` is for **searching** (when you know the file name or content). 
+A strict division of labour: **netrw browses**, **fzf searches**. netrw answers
+"what is in this project and how is it arranged"; fzf answers "open the file
+called X" without you knowing where X lives.
 
-I optimized for a setup that relies on Vim's built-in capabilities rather than heavy external plugins like NERDTree. This keeps the Vim environment lightweight and portable. I rejected the idea of replacing `netrw` entirely with `fzf` because `fzf` is terrible at showing you the spatial relationship between directories. Conversely, I rejected using only `netrw` because scrolling through a deep tree with `j` and `k` to find a specific file is painfully slow. 
+I rejected NERDTree — netrw already does the job, and keeping it built-in means
+one less plugin to install and keep current. I rejected replacing netrw entirely
+with fzf, because fzf is useless at showing the spatial relationship between
+directories. I rejected netrw alone, because scrolling a deep tree with `j` and
+`k` to find one file is painfully slow.
 
-By keeping `netrw` open in a sidebar for context and using `fzf` to jump to files, you get the best of both worlds.
+Browse to orient, then fuzzy-find to move.
 
-## Setup
+## Configuration
 
-### 1. Configuring `netrw` for Tree View
+Four settings decide the behaviour. Three come from the vimrc, one from vinegar.
 
-Out of the box, `netrw` can feel cluttered. Add these settings to your `vimrc` to make it behave like a modern sidebar file explorer:
+| Setting | Value | Source | Effect |
+| --- | --- | --- | --- |
+| `g:netrw_liststyle` | `3` | vimrc | Tree view — `<Enter>` expands directories inline |
+| `g:netrw_keepdir` | `0` | vimrc | Vim's cwd **follows** the browsing directory |
+| `g:netrw_banner` | `0` | vinegar | No help banner at the top of the buffer |
+| `g:netrw_browse_split` | unset → `0` | netrw default | `<Enter>` on a file **reuses the netrw window** |
 
 ```vim
-" Remove the top banner
-let g:netrw_banner = 0
-
-" Set the default view to 'Tree' (view 3)
 let g:netrw_liststyle = 3
-
-" Set the width of the window when opened in a vertical split
-let g:netrw_winsize = 25
-
-" Open files in the previous window (keeps the explorer open on the side)
-let g:netrw_browse_split = 4
+let g:netrw_keepdir  = 0
 ```
 
-### 2. Basic `netrw` Operations
+`netrw_keepdir` is the one worth understanding. At its default of `1`, Vim's
+current directory is immune to browsing — you can walk the tree without anything
+else noticing. At `0`, every directory you enter in netrw becomes Vim's cwd. That
+is what makes `f` and `F` below search the directory you are looking at instead
+of the one you started in.
 
-With Tree View enabled, you can navigate and manage files directly in the buffer:
+The cost: `:grep`, `:Files`, and `:GFiles` all follow the browsing directory
+while netrw is open. See [Gotchas](#gotchas).
 
-- **`<Enter>`** on a directory: Expands/collapses the directory inline.
-- **`<Enter>`** on a file: Opens the file in the previous window.
-- **`d`**: Create a new directory.
-- **`%`**: Create a new file.
-- **`R`**: Rename the file/directory under the cursor.
-- **`D`**: Delete the file/directory.
-- **`c`**: Make the directory under the cursor the current working directory.
+`g:netrw_browse_split` is **not** set. Opening a file from netrw therefore
+replaces the explorer buffer rather than splitting. `set hidden` is on, so the
+netrw buffer stays loaded and `:b` returns to it.
 
-### 3. Integrating `fzf` inside `netrw`
+### Hiding dotfiles
 
-To get the best workflow, we map keys inside the `netrw` buffer. We need two separate searches: one for the *current* directory, and one for the *project root* (so you don't get trapped when deep in a tree).
-
-Add this to your `vimrc`:
+Not hidden. Vinegar only appends its dotfile pattern to `g:netrw_list_hide` when
+your own setting already ends with it, so hiding is opt-in:
 
 ```vim
-" Function to find the project root by looking for common markers
-function! s:find_project_root()
-    let l:cwd = expand('%:p:h')
-    let l:markers = ['.git', '.hg', 'package.json', '.project']
-    while l:cwd !=# '/'
-        for l:marker in l:markers
-            if isdirectory(l:cwd . '/' . l:marker) || filereadable(l:cwd . '/' . l:marker)
-                return l:cwd
-            endif
-        endfor
-        let l:cwd = fnamemodify(l:cwd, ':h')
-    endwhile
-    return expand('%:p:h') " Fallback to current dir
-endfunction
-
-command! ProjectFiles execute 'Files ' . s:find_project_root()
-
-augroup netrw_fzf
-    autocmd!
-    " Press 'f' to fuzzy find in the CURRENT directory (where netrw is looking)
-    autocmd FileType netrw nnoremap <buffer> f :Files %<CR>
-    
-    " Press 'F' to fuzzy find from the PROJECT ROOT
-    autocmd FileType netrw nnoremap <buffer> F :ProjectFiles<CR>
-augroup END
+let g:netrw_list_hide = '\(^\|\s\s\)\zs\.\S\+'
 ```
+
+Add that to the vimrc if you want `.git`, `.github`, and friends out of the tree.
+
+## Browsing
+
+| Key | Action |
+| --- | --- |
+| `<Enter>` on a directory | Expand or collapse inline (tree style only) |
+| `<Enter>` on a file | Open it, replacing the netrw window |
+| `o` / `v` / `t` | Open the file in a horizontal split, vertical split, or tab |
+| `P` | Open in the previous window, leaving the explorer intact |
+| `-` | Go to the parent directory (vinegar) |
+| `i` | Cycle list style: thin, long, wide, tree |
+| `I` | Toggle the banner (off by default here) |
+| `c` | Make the directory under the cursor Vim's cwd |
+| `d` / `%` | Create a directory / file |
+| `R` / `D` | Rename / delete the entry under the cursor |
+| `gh` | Toggle hidden files |
+| `q` | Close the explorer |
+
+`o`, `v`, `t`, and `P` are netrw's own maps and are the answer to the
+`browse_split = 0` default — use one of them when you want to keep the tree
+open next to the file.
+
+### Vinegar adds
+
+| Key | Action |
+| --- | --- |
+| `-` | Open the parent of the current file or directory |
+| `~` | Jump to `~/` |
+| `.` | Drop the selected path(s) onto the command line |
+| `y.` | Yank absolute path(s) of the selection |
+| `!` | Run a shell command against the selection |
+| `Ctrl-r Ctrl-f` | Insert the selected relative path on the command line |
+
+`-` also works outside netrw: from any file, it opens that file's directory.
+
+### A persistent sidebar
+
+For a tree that stays open while you edit, use netrw's own `:Lexplore` rather
+than a split:
+
+```vim
+:Lexplore 25      " left-hand explorer, 25 columns
+:Lexplore!        " toggle it
+```
+
+`:Lexplore` is exempt from `g:netrw_browse_split` — files open in the window you
+came from, and the explorer stays put. This is the closest thing to a NERDTree
+sidebar without installing one.
+
+## fzf integration
+
+Two buffer-local maps, active only inside a netrw buffer:
+
+```vim
+autocmd FileType netrw nnoremap <buffer> f :Files<CR>
+autocmd FileType netrw nnoremap <buffer> F :GFiles<CR>
+```
+
+| Map | Command | Searches |
+| --- | --- | --- |
+| `f` | `:Files` | Every file under cwd (`rg --files`) |
+| `F` | `:GFiles` | Git-tracked files under cwd (`git ls-files`) |
+
+Neither passes `%`, so both are scoped by **Vim's cwd** — and because
+`netrw_keepdir = 0`, that is the directory you are currently browsing. Walk into
+`src/components/`, press `f`, and you search `src/components/`.
+
+From a normal file buffer, use `<Leader>e` instead:
+
+| Map | Command | Searches |
+| --- | --- | --- |
+| `<Leader>e` | `:FindFiles` | `:GFiles` if cwd has a `.git`, else `:Files` |
+
+`vim-rooter` has already `cd`'d to the project root by the time you are in a
+file buffer, so `<Leader>e` searches the whole repository. That is the
+project-wide counterpart to the directory-scoped `f` and `F`.
+
+The whole workflow in three keystrokes: `-` up to the project root, `f` to
+fuzzy-find a file, `<Leader>e` when you want repo-wide scope.
 
 ## Gotchas
 
-!!! warning
-    If you map `fzf` to use `:Files %` inside `netrw`, it will **only** search the directory you are currently looking at. If you navigate deep into `src/components/buttons/`, `fzf` will not find files in `src/components/`. You must use the `F` mapping (Project Root) or press `c` in `netrw` to change your working directory upwards before searching.
+!!! warning "Opening a file replaces the explorer"
+    `g:netrw_browse_split` is unset, so it defaults to `0`: `<Enter>` reuses the
+    netrw window and the tree disappears. Use `o`, `v`, or `t` to split, `P` to
+    open in the previous window, or `:Lexplore` for a sidebar that stays.
 
-!!! warning
-    In standard `netrw` views (Thin/Long/Wide), pressing `<Enter>` on a directory *replaces* the buffer with that directory's contents. You must be in Tree View (`let g:netrw_liststyle = 3`) for `<Enter>` to expand directories inline.
+!!! warning "Browsing changes Vim's working directory"
+    `netrw_keepdir = 0` means every directory you enter becomes cwd. Anything
+    cwd-relative — `:grep`, `:Files`, `:GFiles`, `:tag` — narrows to that
+    directory. Press `-` back up, or switch to a file buffer where rooter resets
+    cwd to the project root.
+
+!!! warning "Tree style is required for inline expansion"
+    In thin, long, or wide views, `<Enter>` on a directory replaces the buffer
+    with that directory's contents. Only `netrw_liststyle = 3` expands inline.
+    Press `i` to cycle styles and check.
 
 ## If it breaks
 
 | Symptom | Cause | Fix |
-|---------|-------|-----|
-| `fzf` searches the wrong directory when pressing `f` | `%` evaluates to the current directory `netrw` is displaying, which may be a deep subfolder. | Use `F` (mapped to `:ProjectFiles` or `:GFiles`) to search from the project root, or press `c` in `netrw` to change the global working directory. |
-| `<Enter>` on a directory opens a new buffer instead of expanding a tree | `netrw` list style is not set to Tree View. | Press `i` to cycle views until you see the Tree, or set `let g:netrw_liststyle = 3` in your `vimrc`. |
-| Files open in the `netrw` sidebar instead of the main editing window | Default split behavior isn't configured to reuse the previous window. | Set `let g:netrw_browse_split = 4` in your `vimrc`. |
-| The `netrw` banner takes up a third of the sidebar | The default help banner is enabled. | Set `let g:netrw_banner = 0` in your `vimrc`, or press `I` to toggle it. |
+| --- | --- | --- |
+| `<Enter>` on a file closes the explorer | `browse_split` defaults to `0` | `o` / `v` / `t` to split, `P` for the previous window, or `:Lexplore` |
+| `<Enter>` on a directory opens a new buffer instead of expanding | Not in tree style | Press `i` until the tree appears; check `:echo g:netrw_liststyle` |
+| `f` searches only the current subdirectory | Working as designed — `netrw_keepdir = 0` | `-` up first, or `<Leader>e` from a file buffer |
+| `F` lists nothing | Not in a git repo, or cwd is outside it | `:GFiles` runs `git ls-files`; use `f` instead |
+| `-` does nothing | vim-vinegar not loaded | `:PlugStatus`, then `:PlugInstall` |
+| No banner | Expected — vinegar sets `netrw_banner = 0` | `let g:netrw_banner = 1` in the vimrc, before plugins load |
+| Dotfiles clutter the tree | Hiding is opt-in under vinegar | Add `g:netrw_list_hide` as shown above |
+| `f` and `F` do nothing in the tree | Mappings are buffer-local and only apply in a netrw buffer | Check `:set filetype?` — should be `netrw` |
